@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="An editor for handwritten-style study notes, figures and print-ready notebook pages.">
+  <meta name="theme-color" content="#f3f2fa">
+  <title>InkNote Studio</title>
+  <link rel="stylesheet" href="./style.css">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-icon" data-icon="logo"></span><span>InkNote <small>STUDIO</small></span></div>
+    <div class="header-actions">
+      <span class="save-state" id="save-state" role="status"><i></i><span>Opening notebook</span></span>
+      <button class="button secondary" id="print" type="button" aria-label="Print notebook" title="Print notebook"><span data-icon="printer"></span><span class="print-label">Print</span></button>
+      <button class="button primary" id="export" type="button"><span data-icon="download"></span> Export <span data-icon="chevron"></span></button>
+    </div>
+  </header>
+  <main>
+    <section class="work-heading" aria-label="Notebook workspace">
+      <div><p class="eyebrow"><span></span> NOTEBOOK WORKSPACE</p><h1>Handwriting Studio<span>.</span></h1><p>Turn notes and figures into pages you can print.</p></div>
+      <button class="button secondary" id="new-note" type="button"><span data-icon="plus"></span> New notebook</button>
+    </section>
+
+    <div class="workspace">
+      <section class="panel editor-panel" aria-labelledby="editor-heading">
+        <div class="panel-heading">
+          <span class="panel-icon" data-icon="file"></span>
+          <div><h2 id="editor-heading">Content</h2><p>Write or import notes</p></div>
+        </div>
+        <div class="tabs" aria-label="Content source">
+          <button id="write-tab" role="tab" aria-selected="true" aria-controls="write-pane" type="button"><span data-icon="edit"></span> Write</button>
+          <button id="import-tab" role="tab" aria-selected="false" aria-controls="import-pane" type="button"><span data-icon="image"></span> Import photos</button>
+        </div>
+        <div class="editor-body">
+          <div id="write-pane" role="tabpanel" aria-labelledby="write-tab">
+            <label class="field-label" for="note-title">Notebook title</label>
+            <input id="note-title" class="control" maxlength="100" placeholder="Untitled notebook">
+            <label class="field-label section-label" for="note-text">Notes</label>
+            <div class="text-editor">
+              <div class="format-bar" aria-label="Text formatting">
+                <button type="button" data-tool="heading" title="Heading" aria-label="Heading"><strong>H1</strong></button>
+                <button type="button" data-tool="subheading" title="Subheading" aria-label="Subheading"><strong>H2</strong></button>
+                <button type="button" data-tool="bullet" title="Bullet list" aria-label="Bullet list"><span data-icon="list"></span></button>
+                <button type="button" data-tool="equation" title="Equation" aria-label="Equation"><span data-icon="math"></span></button>
+                <button type="button" data-tool="table" title="Table" aria-label="Table"><span data-icon="table"></span></button>
+              </div>
+              <textarea id="note-text" rows="12" spellcheck="false" placeholder="Start writing your notes…"></textarea>
+              <div class="counts"><span>Markdown shortcuts</span><span id="word-count">0 words</span></div>
+            </div>
+            <button class="button secondary mobile-preview" id="mobile-preview" type="button"><span data-icon="book"></span> See notebook preview</button>
+          </div>
+          <div id="import-pane" role="tabpanel" aria-labelledby="import-tab" hidden>
+            <label id="dropzone" class="dropzone" for="photo-input">
+              <span class="upload-icon" data-icon="upload"></span><strong>Choose note photos</strong><span>or drag them here</span><small>JPG, PNG, WebP</small>
+            </label>
+            <input id="photo-input" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden>
+            <div id="photos" class="photo-list"></div>
+            <div class="import-control">
+              <label class="field-label" for="ocr-language">Photo language</label>
+              <select class="control" id="ocr-language"><option value="eng">English</option><option value="ben">Bangla</option><option value="eng+ben">English + Bangla</option></select>
+              <button class="button primary wide" id="recognize" type="button" disabled><span data-icon="scan"></span> Extract text</button>
+              <div class="ocr-meta">Review extracted text before adding it to your notes. The OCR engine requires internet on first use.</div>
+              <div role="status" class="ocr-status" id="ocr-status" hidden></div>
+            </div>
+            <div id="ocr-review" hidden class="ocr-review">
+              <label class="field-label" for="ocr-text">Recognized text</label>
+              <textarea class="control" id="ocr-text" rows="7"></textarea>
+              <button class="button secondary wide" id="append-ocr" type="button"><span data-icon="plus"></span> Insert into notes</button>
+            </div>
+          </div>
+          <div class="figure-section">
+            <div class="row-between"><h3>Figures</h3><span class="count-badge" id="figure-count">0</span></div>
+            <div id="figure-list" class="figure-list"></div>
+            <button class="button add-figure wide" id="add-figure" type="button"><span data-icon="plus"></span> Add figure</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="preview-panel" aria-labelledby="preview-heading">
+        <div class="preview-toolbar">
+          <div class="preview-title"><span class="panel-icon" data-icon="book"></span><div><h2 id="preview-heading">Notebook preview</h2><p>A4 portrait</p></div></div>
+          <div class="page-control" aria-label="Page navigation">
+            <button id="prev-page" type="button" title="Previous page" aria-label="Previous page"><span data-icon="left"></span></button>
+            <span id="page-count" aria-live="polite">1 / 1</span>
+            <button id="next-page" type="button" title="Next page" aria-label="Next page"><span data-icon="right"></span></button>
+          </div>
+        </div>
+        <div class="preview-stage" id="preview-stage">
+          <div class="paper-wrap" id="paper-wrap"><canvas id="paper" aria-label="Rendered notebook page"></canvas></div>
+        </div>
+        <div class="preview-footer"><span><span data-icon="layers"></span> <span id="paper-status">Ruled paper</span></span><span>210 × 297 mm</span></div>
+      </section>
+
+      <section class="panel settings-panel" aria-labelledby="settings-heading">
+        <div class="panel-heading">
+          <span class="panel-icon" data-icon="sliders"></span>
+          <div><h2 id="settings-heading">Page style</h2><p>Set the pen and paper</p></div>
+        </div>
+        <div class="settings-body">
+          <div class="setting-group">
+            <div class="row-between"><label for="face" class="field-label">Handwriting</label><small class="option-count">20 styles</small></div>
+            <select id="face" class="control"></select>
+            <div class="style-sample"><canvas id="style-sample" aria-label="Handwriting sample: The quick brown fox"></canvas></div>
+          </div>
+          <div class="setting-group">
+            <div class="row-between"><label class="field-label" for="variation">Letter variation</label><output id="variation-value" for="variation">62%</output></div>
+            <input id="variation" type="range" min="0" max="100" value="62"><div class="range-labels"><span>Uniform</span><span>Natural</span></div>
+          </div>
+          <div class="setting-group">
+            <div class="row-between"><label class="field-label" for="size">Writing size</label><output id="size-value" for="size">19 pt</output></div>
+            <input id="size" type="range" min="12" max="26" value="19"><div class="range-labels"><span>Small</span><span>Large</span></div>
+          </div>
+          <div class="setting-group">
+            <p class="field-label">Ink color</p><div id="inks" class="inks"></div>
+          </div>
+          <div class="setting-group">
+            <p class="field-label">Paper</p><div id="papers" class="papers"></div>
+            <input id="paper-photo-input" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Upload a paper photo" hidden>
+            <div id="paper-photo-options" hidden>
+              <div class="paper-photo-row">
+                <img id="paper-photo-thumbnail" alt="">
+                <div class="paper-photo-info">
+                  <div id="paper-photo-name" class="paper-photo-name"></div>
+                  <div class="paper-photo-actions">
+                    <button type="button" class="text-button" id="replace-paper-photo">Replace</button>
+                    <button type="button" class="text-button" id="remove-paper-photo">Remove</button>
+                  </div>
+                </div>
+              </div>
+              <label class="field-label" id="paper-photo-fit-field" for="paper-photo-fit">Photo fit
+                <select id="paper-photo-fit" class="control">
+                  <option value="cover">Fill page</option>
+                  <option value="contain">Show entire photo</option>
+                </select>
+              </label>
+            </div>
+          </div>
+          <div class="setting-group">
+            <div class="row-between"><label class="field-label" for="margin">Page margins</label><output id="margin-value" for="margin">19 mm</output></div>
+            <input id="margin" type="range" min="29" max="80" value="53"><div class="range-labels"><span>Narrow</span><span>Wide</span></div>
+          </div>
+        </div>
+      </section>
+    </div>
+    <footer class="site-footer"><span>InkNote Studio</span><span>Drafts stay in this browser</span></footer>
+  </main>
+
+  <dialog id="figure-dialog" class="dialog" aria-labelledby="figure-title">
+    <div class="dialog-header"><div><h2 id="figure-title">Add a figure</h2><p>Place a figure in your notebook.</p></div><button class="icon-button" data-close="figure-dialog" type="button" aria-label="Close figure editor"><span data-icon="close"></span></button></div>
+    <div class="dialog-body">
+      <div class="tabs figure-tabs" aria-label="Figure source">
+        <button type="button" data-figure-mode="describe"><span data-icon="spark"></span> Describe</button>
+        <button type="button" data-figure-mode="upload"><span data-icon="upload"></span> Upload</button>
+        <button type="button" data-figure-mode="draw"><span data-icon="edit"></span> Draw</button>
+      </div>
+      <div id="describe-figure">
+        <label class="field-label" for="figure-type">Figure type</label>
+        <select class="control" id="figure-type"><option value="flow">Flowchart</option><option value="sketch">Labeled shape</option><option value="graph">Graph</option></select>
+        <div class="row-between section-label"><label class="field-label" for="figure-description">Description</label><button class="text-button" id="figure-example" type="button">Use example</button></div>
+        <textarea class="control" id="figure-description" rows="3"></textarea>
+        <details id="figure-structure" hidden><summary>Edit labels and layout</summary><div id="figure-fields"></div></details>
+      </div>
+      <div id="upload-figure" hidden>
+        <label class="dropzone figure-upload" id="figure-image-drop" for="figure-image-input"><span class="upload-icon" data-icon="image"></span><strong>Choose an image</strong><small>JPG, PNG, WebP</small></label>
+        <input id="figure-image-input" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+        <img id="figure-image-preview" alt="Selected figure" hidden>
+      </div>
+      <div id="draw-figure" hidden>
+        <canvas id="draw-pad" width="780" height="380" aria-label="Figure drawing pad"></canvas>
+        <button class="text-button" id="clear-pad" type="button">Clear drawing</button>
+      </div>
+      <label class="field-label section-label" for="figure-caption">Caption <small>optional</small></label>
+      <input class="control" id="figure-caption" maxlength="160" placeholder="Add a caption">
+      <p class="error" id="figure-error" role="alert" hidden></p>
+    </div>
+    <div class="dialog-footer"><button class="button secondary" data-close="figure-dialog" type="button">Cancel</button><button class="button primary" id="save-figure" type="button">Insert figure</button></div>
+  </dialog>
+
+  <dialog id="crop-dialog" class="dialog" aria-labelledby="crop-title">
+    <div class="dialog-header"><div><h2 id="crop-title">Crop a figure</h2><p>Drag over the area to keep, or adjust the sliders.</p></div><button class="icon-button" data-close="crop-dialog" type="button" aria-label="Close crop editor"><span data-icon="close"></span></button></div>
+    <div class="dialog-body">
+      <div class="crop-stage"><canvas id="crop-pad" aria-label="Photo crop area"></canvas></div>
+      <div class="crop-edges" id="crop-edges">
+        <label>Left<input type="range" min="0" max="99" value="0" data-edge="left"></label>
+        <label>Top<input type="range" min="0" max="99" value="0" data-edge="top"></label>
+        <label>Right<input type="range" min="1" max="100" value="100" data-edge="right"></label>
+        <label>Bottom<input type="range" min="1" max="100" value="100" data-edge="bottom"></label>
+      </div>
+    </div>
+    <div class="dialog-footer"><button class="button secondary" data-close="crop-dialog" type="button">Cancel</button><button class="button primary" id="insert-crop" type="button">Insert crop</button></div>
+  </dialog>
+
+  <dialog id="export-dialog" class="dialog compact" aria-labelledby="export-title">
+    <div class="dialog-header"><div><h2 id="export-title">Export notebook</h2><p>Choose a file format.</p></div><button class="icon-button" data-close="export-dialog" type="button" aria-label="Close export"><span data-icon="close"></span></button></div>
+    <div class="dialog-body export-options">
+      <button id="export-pdf" type="button"><span class="panel-icon" data-icon="file"></span><span><strong>A4 PDF</strong><small>All pages · print-ready · 300 dpi</small></span></button>
+      <button id="export-png" type="button"><span class="panel-icon" data-icon="image"></span><span><strong>Page PNG</strong><small>Current page · 300 dpi</small></span></button>
+      <p id="export-status" role="status" hidden></p>
+    </div>
+  </dialog>
+  <dialog id="new-dialog" class="dialog compact" aria-labelledby="new-title">
+    <div class="dialog-header"><div><h2 id="new-title">Start a new notebook?</h2><p>This replaces the current browser draft.</p></div><button class="icon-button" data-close="new-dialog" type="button" aria-label="Close new notebook confirmation"><span data-icon="close"></span></button></div>
+    <div class="dialog-footer"><button class="button secondary" data-close="new-dialog" type="button">Cancel</button><button class="button primary" id="confirm-new" type="button">Start new</button></div>
+  </dialog>
+  <div id="toast" class="toast" role="status" hidden></div>
+  <section id="print-pages" aria-hidden="true"></section>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

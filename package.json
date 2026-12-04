@@ -1,0 +1,12 @@
+{
+  "name": "inknote-studio",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Browser-based handwriting and notebook editor.",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "dev": "node scripts/serve.mjs",
+    "check": "node --check src/app.js && node --check src/notebook.js && node --check src/ink.js && node --check src/figures.js && node --check src/export.js"
+  }
+}
